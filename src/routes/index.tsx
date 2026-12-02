@@ -74,25 +74,20 @@ function App() {
     setPassword("");
   }
 
-  function normalizePhone(raw: string) {
-    const digits = raw.replace(/[^\d+]/g, "");
-    if (!digits) return null;
-    const d = digits.replace(/\D/g, "");
-    if (d.length === 13 && d.startsWith("55")) return `+55 ${d.slice(2, 4)} ${d.slice(4, 8)}-${d.slice(8)}`;
-    if (d.length === 12 && d.startsWith("55")) return `+55 ${d.slice(2, 4)} ${d.slice(4, 7)}-${d.slice(7)}`;
-    if (d.length === 11) return `+55 ${d.slice(0, 2)} ${d.slice(2, 7)}-${d.slice(7)}`;
-    if (d.length === 10) return `+55 ${d.slice(0, 2)} ${d.slice(2, 6)}-${d.slice(6)}`;
-    return null;
+  function isValidMobilePhone(raw: string) {
+    const digits = raw.replace(/\D/g, "");
+    // Brasil: código 55 + DDD de 2 dígitos + celular de 9 dígitos iniciado por 9.
+    return digits.length === 13 && digits.startsWith("55") && digits[4] === "9";
   }
 
   async function addNumbers(e: React.FormEvent) {
     e.preventDefault(); setError(""); setNotice("");
     if (!session) return;
     const entries = numbers.split(/[\n,;\t]+/).map((v) => v.trim()).filter(Boolean);
-    const normalized = entries.map(normalizePhone);
-    const invalid = normalized.filter((v) => !v);
-    if (invalid.length) { setError(`${invalid.length} número(s) inválido(s). Use DDD + telefone brasileiro.`); return; }
-    const unique = [...new Set(normalized as string[])];
+    const invalid = entries.filter((phone) => !isValidMobilePhone(phone));
+    if (invalid.length) { setError(`${invalid.length} número(s) inválido(s). Use +55, DDD e celular com 9 dígitos. Os números válidos serão salvos exatamente como digitados.`); return; }
+    // Preserve the exact phone text supplied by the user; only trim surrounding whitespace.
+    const unique = [...new Set(entries)];
     setLoading(true);
     const rows = unique.map((phone) => ({ phone, user_id: session.user.id }));
     const { data, error } = await supabase.from("contacts").upsert(rows, { onConflict: "user_id,phone", ignoreDuplicates: true }).select("id");
@@ -153,7 +148,7 @@ function App() {
   const filteredGeneralContacts = contacts.filter((contact) => {
     const query = contactSearch.trim().toLowerCase();
     if (!query) return true;
-    const queryDigits = query.replace(/\\D/g, "");
+    const queryDigits = query.replace(/\D/g, "");
     return contact.phone.toLowerCase().includes(query) || (queryDigits.length > 0 && contact.phone.replace(/\\D/g, "").includes(queryDigits));
   });
   const visible = page === "calendar" ? dueContacts : page === "general" ? filteredGeneralContacts : page === "noResponse" ? noResponseContacts : [];
