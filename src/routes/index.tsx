@@ -24,6 +24,12 @@ function App() {
   const [password, setPassword] = useState("");
   const [numbers, setNumbers] = useState("");
   const [selectedDate, setSelectedDate] = useState(localDate(new Date()));
+  const [now, setNow] = useState(() => new Date());
+
+  useEffect(() => {
+    const clock = window.setInterval(() => setNow(new Date()), 1000);
+    return () => window.clearInterval(clock);
+  }, []);
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data, error }) => {
@@ -150,7 +156,7 @@ function App() {
         <button onClick={logout} className="mt-6 w-full rounded-xl border border-white/10 px-4 py-3 text-left text-sm text-slate-300 hover:bg-slate-900/10">↪ Sair da conta</button>
       </aside>
       <main className="min-w-0 flex-1 p-5 md:p-9">
-        <header className="mb-8 flex flex-wrap items-center justify-between gap-3"><div><p className="text-sm text-slate-400">Bem-vindo, MaxVisionTV</p><h1 className="text-2xl font-bold">{nav.find((n) => n.id === page)?.label}</h1></div><span className="rounded-full bg-emerald-950/40 px-3 py-1.5 text-xs font-semibold text-emerald-300">● Sistema conectado</span></header>
+        <header className="mb-8 flex flex-wrap items-center justify-between gap-3"><div><p className="text-sm text-slate-400">Bem-vindo, MaxVisionTV</p><h1 className="text-2xl font-bold">{nav.find((n) => n.id === page)?.label}</h1></div><div className="flex flex-wrap items-center gap-3"><div className="rounded-xl border border-slate-800 bg-slate-900 px-4 py-2 text-right"><p className="text-sm font-semibold capitalize text-slate-100">{now.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false })}</p><p className="text-xs capitalize text-slate-400">{now.toLocaleDateString("pt-BR", { weekday: "long", day: "2-digit", month: "long", year: "numeric" })}</p></div><span className="rounded-full bg-emerald-950/40 px-3 py-1.5 text-xs font-semibold text-emerald-300">● Sistema conectado</span></div></header>
         {error && <div role="alert" className="mb-5 rounded-xl border border-red-900 bg-red-950/40 p-3 text-sm text-red-300">{error}<button className="float-right" onClick={() => setError("")}>✕</button></div>}
         {notice && <div className="mb-5 rounded-xl border border-emerald-900 bg-emerald-950/40 p-3 text-sm text-emerald-300">{notice}</div>}
         {page === "dashboard" && <><div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">{[{label:"Total de contatos",value:contacts.length},{label:"Disponíveis hoje",value:dueToday.length},{label:"Adicionados este mês",value:thisMonth}].map((item) => <div key={item.label} className="rounded-2xl border border-slate-800 bg-slate-900 p-6 shadow-sm"><p className="text-sm text-slate-400">{item.label}</p><p className="mt-3 text-4xl font-bold">{item.value}</p></div>)}</div><section className="mt-7 rounded-2xl border border-slate-800 bg-slate-900 p-6"><h2 className="font-semibold">Resumo</h2><p className="mt-2 text-sm text-slate-400">Os contatos ficam disponíveis para remarketing após 7 dias corridos do cadastro.</p><button onClick={() => setPage("calendar")} className="mt-4 rounded-lg bg-violet-600 px-4 py-2 text-sm font-semibold text-white">Ver contatos disponíveis</button></section></>}
