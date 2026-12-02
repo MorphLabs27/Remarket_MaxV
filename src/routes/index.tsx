@@ -1,21 +1,177 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { useEffect, useMemo, useState } from "react";
+import { supabase } from "@/integrations/supabase/client";
+import type { Session } from "@supabase/supabase-js";
+
+type Contact = { id: string; phone: string; created_at: string };
+type Page = "dashboard" | "send" | "calendar" | "general";
+const LOGIN_EMAIL = "maxvisiontv@remarket.local";
 
 export const Route = createFileRoute("/")({
-  head: () => ({
-    meta: [
-      { title: "Remarket_MaxV" },
-      { name: "description", content: "Sistema de remarketing." },
-    ],
-  }),
-  component: Index,
+  head: () => ({ meta: [{ title: "Remarket_MaxV" }, { name: "description", content: "Gestão de remarketing" }] }),
+  component: App,
 });
 
-function Index() {
-  return (
-    <main className="flex min-h-screen items-center justify-center bg-background px-6 text-foreground">
-      <div className="text-center">
-        <h1 className="text-3xl font-semibold tracking-tight">Remarket_MaxV</h1>
+function App() {
+  const [session, setSession] = useState<Session | null>(null);
+  const [checking, setChecking] = useState(true);
+  const [page, setPage] = useState<Page>("dashboard");
+  const [contacts, setContacts] = useState<Contact[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+  const [username, setUsername] = useState("MaxVisionTV");
+  const [password, setPassword] = useState("");
+  const [numbers, setNumbers] = useState("");
+  const [selectedDate, setSelectedDate] = useState(localDate(new Date()));
+
+  useEffect(() => {
+    supabase.auth.getSession().then(({ data, error }) => {
+      if (error) setError(error.message);
+      setSession(data.session);
+      setChecking(false);
+    });
+    const { data } = supabase.auth.onAuthStateChange((_event, nextSession) => {
+      setSession(nextSession);
+      setChecking(false);
+    });
+    return () => data.subscription.unsubscribe();
+  }, []);
+
+  useEffect(() => {
+    if (session) void loadContacts();
+    else setContacts([]);
+  }, [session]);
+
+  async function loadContacts() {
+    setLoading(true);
+    const { data, error } = await supabase.from("contacts").select("id, phone, created_at").order("created_at", { ascending: false });
+    if (error) setError("Não foi possível carregar os contatos: " + error.message);
+    else setContacts((data ?? []) as Contact[]);
+    setLoading(false);
+  }
+
+  async function login(e: React.FormEvent) {
+    e.preventDefault(); setError(""); setLoading(true);
+    if (username.trim().toLowerCase() !== "maxvisiontv") {
+      setError("Usuário ou senha inválidos."); setLoading(false); return;
+    }
+    const { error } = await supabase.auth.signInWithPassword({ email: LOGIN_EMAIL, password });
+    if (error) setError("Não foi possível entrar. Confira o usuário e a senha e confirme se a conta administrativa foi criada no Supabase Auth.");
+    setLoading(false);
+  }
+
+  async function logout() {
+    await supabase.auth.signOut();
+    setPage("dashboard");
+    setPassword("");
+  }
+
+  function normalizePhone(raw: string) {
+    const digits = raw.replace(/[^\d+]/g, "");
+    if (!digits) return null;
+    const d = digits.replace(/\D/g, "");
+    if (d.length === 13 && d.startsWith("55")) return `+55 ${d.slice(2, 4)} ${d.slice(4, 8)}-${d.slice(8)}`;
+    if (d.length === 12 && d.startsWith("55")) return `+55 ${d.slice(2, 4)} ${d.slice(4, 7)}-${d.slice(7)}`;
+    if (d.length === 11) return `+55 ${d.slice(0, 2)} ${d.slice(2, 7)}-${d.slice(7)}`;
+    if (d.length === 10) return `+55 ${d.slice(0, 2)} ${d.slice(2, 6)}-${d.slice(6)}`;
+    return null;
+  }
+
+  async function addNumbers(e: React.FormEvent) {
+    e.preventDefault(); setError(""); setNotice("");
+    if (!session) return;
+    const entries = numbers.split(/[\n,;\t]+/).map((v) => v.trim()).filter(Boolean);
+    const normalized = entries.map(normalizePhone);
+    const invalid = normalized.filter((v) => !v);
+    if (invalid.length) { setError(`${invalid.length} número(s) inválido(s). Use DDD + telefone brasileiro.`); return; }
+    const unique = [...new Set(normalized as string[])];
+    setLoading(true);
+    const rows = unique.map((phone) => ({ phone, user_id: session.user.id }));
+    const { data, error } = await supabase.from("contacts").upsert(rows, { onConflict: "user_id,phone", ignoreDuplicates: true }).select("id");
+    if (error) setError("Erro ao salvar: " + error.message);
+    else {
+      const added = data?.length ?? 0;
+      setNotice(`${added} contato(s) adicionado(s). ${unique.length - added} duplicado(s) ignorado(s).`);
+      setNumbers("");
+      await loadContacts();
+    }
+    setLoading(false);
+  }
+
+  async function deleteContact(id: string) {
+    if (!window.confirm("Excluir permanentemente este contato? Esta ação não pode ser desfeita.")) return;
+    const { error } = await supabase.from("contacts").delete().eq("id", id);
+    if (error) setError("Não foi possível excluir: " + error.message);
+    else { setContacts((current) => current.filter((c) => c.id !== id)); setNotice("Contato excluído permanentemente."); }
+  }
+
+  async function copyPhones(list: Contact[]) {
+    if (!list.length) return;
+    await navigator.clipboard.writeText(list.map((c) => c.phone).join("\n"));
+    setNotice(`${list.length} número(s) copiado(s).`);
+  }
+
+  const dueContacts = useMemo(() => contacts.filter((c) => localDate(new Date(new Date(c.created_at).getTime() + 7 * 86400000)) === selectedDate), [contacts, selectedDate]);
+  const today = localDate(new Date());
+  const dueToday = contacts.filter((c) => localDate(new Date(new Date(c.created_at).getTime() + 7 * 86400000)) === today);
+  const monthStart = new Date(); monthStart.setDate(1); monthStart.setHours(0,0,0,0);
+  const thisMonth = contacts.filter((c) => new Date(c.created_at) >= monthStart).length;
+
+  if (checking) return <div className="min-h-screen grid place-items-center bg-slate-950 text-white">Carregando segurança…</div>;
+
+  if (!session) return (
+    <main className="min-h-screen bg-[#0b1220] flex items-center justify-center p-5 text-white">
+      <div className="w-full max-w-md">
+        <div className="mb-8 text-center"><div className="mx-auto mb-4 grid h-14 w-14 place-items-center rounded-2xl bg-violet-600 text-2xl font-bold">M</div><p className="text-sm font-semibold tracking-[0.25em] text-violet-300">MAXVISION</p><h1 className="mt-2 text-3xl font-bold">Remarket_MaxV</h1><p className="mt-2 text-sm text-slate-400">Acesse sua área administrativa</p></div>
+        <form onSubmit={login} className="rounded-2xl border border-white/10 bg-white/[0.06] p-7 shadow-2xl">
+          <label className="mb-2 block text-sm text-slate-300">Usuário</label><input value={username} onChange={(e) => setUsername(e.target.value)} autoComplete="username" className="mb-5 w-full rounded-xl border border-white/10 bg-slate-900 px-4 py-3 outline-none focus:border-violet-500" required />
+          <label className="mb-2 block text-sm text-slate-300">Senha</label><input type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" className="w-full rounded-xl border border-white/10 bg-slate-900 px-4 py-3 outline-none focus:border-violet-500" required />
+          {error && <p role="alert" className="mt-4 rounded-lg bg-red-500/10 p-3 text-sm text-red-300">{error}</p>}
+          <button disabled={loading} className="mt-6 w-full rounded-xl bg-violet-600 px-4 py-3 font-semibold transition hover:bg-violet-500 disabled:opacity-50">{loading ? "Entrando…" : "Entrar no sistema"}</button>
+        </form>
+        <p className="mt-5 text-center text-xs text-slate-500">Acesso protegido por autenticação Supabase</p>
       </div>
     </main>
   );
+
+  const nav: { id: Page; label: string; icon: string }[] = [
+    { id: "dashboard", label: "Dashboard", icon: "▦" },
+    { id: "send", label: "Enviar Números", icon: "＋" },
+    { id: "calendar", label: "Calendário", icon: "▣" },
+    { id: "general", label: "Geral", icon: "☷" },
+  ];
+  const visible = page === "calendar" ? dueContacts : page === "general" ? contacts : [];
+  return (
+    <div className="min-h-screen bg-slate-50 text-slate-900 md:flex">
+      <aside className="w-full bg-[#111827] p-5 text-white md:min-h-screen md:w-64 md:shrink-0">
+        <div className="mb-8 flex items-center gap-3"><div className="grid h-10 w-10 place-items-center rounded-xl bg-violet-600 font-bold">M</div><div><p className="font-bold">Remarket_MaxV</p><p className="text-xs text-slate-400">Painel administrativo</p></div></div>
+        <nav className="grid grid-cols-2 gap-2 md:grid-cols-1">{nav.map((item) => <button key={item.id} onClick={() => { setPage(item.id); setError(""); setNotice(""); }} className={`flex items-center gap-3 rounded-xl px-4 py-3 text-left text-sm font-medium ${page === item.id ? "bg-violet-600 text-white" : "text-slate-300 hover:bg-white/10"}`}><span>{item.icon}</span>{item.label}</button>)}</nav>
+        <button onClick={logout} className="mt-6 w-full rounded-xl border border-white/10 px-4 py-3 text-left text-sm text-slate-300 hover:bg-white/10">↪ Sair da conta</button>
+      </aside>
+      <main className="min-w-0 flex-1 p-5 md:p-9">
+        <header className="mb-8 flex flex-wrap items-center justify-between gap-3"><div><p className="text-sm text-slate-500">Bem-vindo, MaxVisionTV</p><h1 className="text-2xl font-bold">{nav.find((n) => n.id === page)?.label}</h1></div><span className="rounded-full bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-700">● Sistema conectado</span></header>
+        {error && <div role="alert" className="mb-5 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">{error}<button className="float-right" onClick={() => setError("")}>✕</button></div>}
+        {notice && <div className="mb-5 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800">{notice}</div>}
+        {page === "dashboard" && <><div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">{[{label:"Total de contatos",value:contacts.length},{label:"Disponíveis hoje",value:dueToday.length},{label:"Adicionados este mês",value:thisMonth}].map((item) => <div key={item.label} className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm"><p className="text-sm text-slate-500">{item.label}</p><p className="mt-3 text-4xl font-bold">{item.value}</p></div>)}</div><section className="mt-7 rounded-2xl border border-slate-200 bg-white p-6"><h2 className="font-semibold">Resumo</h2><p className="mt-2 text-sm text-slate-500">Os contatos ficam disponíveis para remarketing após 7 dias corridos do cadastro.</p><button onClick={() => setPage("calendar")} className="mt-4 rounded-lg bg-violet-600 px-4 py-2 text-sm font-semibold text-white">Ver contatos disponíveis</button></section></>}
+        {page === "send" && <section className="max-w-2xl rounded-2xl border border-slate-200 bg-white p-6 shadow-sm"><h2 className="text-lg font-semibold">Cadastrar números</h2><p className="mt-1 text-sm text-slate-500">Cole um ou vários telefones. Separe por linha, vírgula ou ponto e vírgula.</p><form onSubmit={addNumbers}><textarea value={numbers} onChange={(e) => setNumbers(e.target.value)} rows={9} placeholder={"+55 81 9479-1901\n+55 21 97547-1441"} className="mt-5 w-full rounded-xl border border-slate-200 p-4 font-mono text-sm outline-none focus:border-violet-500" required /><button disabled={loading} className="mt-4 rounded-xl bg-violet-600 px-5 py-3 font-semibold text-white disabled:opacity-50">{loading ? "Salvando…" : "Salvar números"}</button></form></section>}
+        {page === "calendar" && <><div className="mb-5 flex flex-wrap items-center gap-3"><label className="text-sm font-medium">Data do remarketing</label><input type="date" value={selectedDate} onChange={(e) => setSelectedDate(e.target.value)} className="rounded-lg border border-slate-200 bg-white px-3 py-2" /><button onClick={() => void copyPhones(dueContacts)} className="rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-semibold">Copiar todos</button></div><ContactList list={visible} loading={loading} onDelete={deleteContact} onCopy={copyPhones} /></>}
+        {page === "general" && <><div className="mb-5 flex justify-end"><button onClick={() => void copyPhones(contacts)} className="rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-semibold">Copiar todos os números</button></div><ContactList list={visible} loading={loading} onDelete={deleteContact} onCopy={copyPhones} /></>}
+        <footer className="mt-10 text-xs text-slate-400">Remarket_MaxV · Dados protegidos por autenticação e políticas de acesso.</footer>
+      </main>
+    </div>
+  );
+}
+
+function ContactList({ list, loading, onDelete, onCopy }: { list: Contact[]; loading: boolean; onDelete: (id: string) => void; onCopy: (list: Contact[]) => void }) {
+  if (loading) return <p className="py-10 text-center text-sm text-slate-500">Carregando contatos…</p>;
+  if (!list.length) return <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-12 text-center text-sm text-slate-500">Nenhum contato encontrado para esta seleção.</div>;
+  return <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm"><div className="flex items-center justify-between border-b border-slate-100 p-4"><span className="text-sm font-semibold">{list.length} contato(s)</span><button onClick={() => void onCopy(list)} className="text-sm font-semibold text-violet-700">Copiar lista</button></div><div className="divide-y divide-slate-100">{list.map((contact) => <div key={contact.id} className="flex items-center justify-between gap-3 px-4 py-3"><div><p className="font-mono text-sm font-medium">{contact.phone}</p><p className="mt-1 text-xs text-slate-400">Cadastro: {new Date(contact.created_at).toLocaleDateString("pt-BR")}</p></div><div className="flex gap-2"><button onClick={() => void navigator.clipboard.writeText(contact.phone)} className="rounded-lg border border-slate-200 px-3 py-2 text-xs">Copiar</button><button onClick={() => onDelete(contact.id)} className="rounded-lg border border-red-200 px-3 py-2 text-xs text-red-600">Excluir</button></div></div>)}</div></div>;
+}
+
+function localDate(date: Date) {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, "0");
+  const d = String(date.getDate()).padStart(2, "0");
+  return `${y}-${m}-${d}`;
 }
