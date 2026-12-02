@@ -74,20 +74,23 @@ function App() {
     setPassword("");
   }
 
-  function isValidMobilePhone(raw: string) {
+  function normalizeMobilePhone(raw: string) {
     const digits = raw.replace(/\D/g, "");
-    // Brasil: código 55 + DDD de 2 dígitos + celular de 9 dígitos iniciado por 9.
-    return digits.length === 13 && digits.startsWith("55") && digits[4] === "9";
+    // Brasil: 55 + DDD (2 dígitos) + número local. Se tiver 8 dígitos locais, acrescenta 9.
+    if (!digits.startsWith("55") || (digits.length !== 12 && digits.length !== 13)) return null;
+    if (digits.length === 13) return raw;
+    return raw.replace(/^(\D*55\D*\d{2})(\D*)(\d)(.*)$/, "$1$2 9$3$4");
   }
 
   async function addNumbers(e: React.FormEvent) {
     e.preventDefault(); setError(""); setNotice("");
     if (!session) return;
     const entries = numbers.split(/[\n,;\t]+/).map((v) => v.trim()).filter(Boolean);
-    const invalid = entries.filter((phone) => !isValidMobilePhone(phone));
-    if (invalid.length) { setError(`${invalid.length} número(s) inválido(s). Use +55, DDD e celular com 9 dígitos. Os números válidos serão salvos exatamente como digitados.`); return; }
-    // Preserve the exact phone text supplied by the user; only trim surrounding whitespace.
-    const unique = [...new Set(entries)];
+    const normalized = entries.map((phone) => normalizeMobilePhone(phone));
+    const invalid = entries.filter((_phone, index) => normalized[index] === null);
+    if (invalid.length) { setError(`${invalid.length} número(s) inválido(s). Use +55, DDD e número com 8 ou 9 dígitos.`); return; }
+    // Acrescenta o nono dígito apenas quando o número local ainda tem 8 dígitos.
+    const unique = [...new Set(normalized.filter((phone): phone is string => phone !== null))];
     setLoading(true);
     const rows = unique.map((phone) => ({ phone, user_id: session.user.id }));
     const { data, error } = await supabase.from("contacts").upsert(rows, { onConflict: "user_id,phone", ignoreDuplicates: true }).select("id");
