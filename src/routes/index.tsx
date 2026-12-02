@@ -150,10 +150,10 @@ function App() {
   const visible = page === "calendar" ? dueContacts : page === "general" ? contacts : [];
   return (
     <div className="min-h-screen bg-[#0b1220] text-slate-100 md:flex">
-      <aside className="w-full bg-[#111827] p-5 text-white md:min-h-screen md:w-64 md:shrink-0">
+      <aside className="w-full bg-[#111827] p-5 text-white md:flex md:min-h-screen md:w-64 md:shrink-0 md:flex-col">
         <div className="mb-8 flex items-center gap-3"><div className="grid h-10 w-10 place-items-center rounded-xl bg-violet-600 font-bold">M</div><div><p className="font-bold">Remarket_MaxV</p><p className="text-xs text-slate-400">Painel administrativo</p></div></div>
         <nav className="grid grid-cols-2 gap-2 md:grid-cols-1">{nav.map((item) => <button key={item.id} onClick={() => { setPage(item.id); setError(""); setNotice(""); }} className={`flex items-center gap-3 rounded-xl px-4 py-3 text-left text-sm font-medium ${page === item.id ? "bg-violet-600 text-white" : "text-slate-300 hover:bg-slate-900/10"}`}><span>{item.icon}</span>{item.label}</button>)}</nav>
-        <button onClick={logout} className="mt-6 w-full rounded-xl border border-white/10 px-4 py-3 text-left text-sm text-slate-300 hover:bg-slate-900/10">↪ Sair da conta</button>
+        <button onClick={logout} className="mt-6 w-full rounded-xl border border-white/10 px-4 py-3 text-left text-sm text-slate-300 hover:bg-slate-900/10 md:mt-auto">↪ Sair da conta</button>
       </aside>
       <main className="min-w-0 flex-1 p-5 md:p-9">
         <header className="mb-8 flex flex-wrap items-center justify-between gap-3"><div><p className="text-sm text-slate-400">Bem-vindo, MaxVisionTV</p><h1 className="text-2xl font-bold">{nav.find((n) => n.id === page)?.label}</h1></div><div className="flex flex-wrap items-center gap-3"><div className="rounded-xl border border-slate-800 bg-slate-900 px-4 py-2 text-right"><p className="text-sm font-semibold capitalize text-slate-100">{now.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false })}</p><p className="text-xs capitalize text-slate-400">{now.toLocaleDateString("pt-BR", { weekday: "long", day: "2-digit", month: "long", year: "numeric" })}</p></div><span className="rounded-full bg-emerald-950/40 px-3 py-1.5 text-xs font-semibold text-emerald-300">● Sistema conectado</span></div></header>
