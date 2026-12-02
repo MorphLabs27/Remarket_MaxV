@@ -81,11 +81,11 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "Jogo da Memória" },
-      { name: "description", content: "Encontre todos os pares no menor número de jogadas." },
+      { title: "Remarket_MaxV" },
+      { name: "description", content: "Sistema de gestão de remarketing." },
       { name: "author", content: "Lovable" },
-      { property: "og:title", content: "Jogo da Memória" },
-      { property: "og:description", content: "Encontre todos os pares no menor número de jogadas." },
+      { property: "og:title", content: "Remarket_MaxV" },
+      { property: "og:description", content: "Sistema de gestão de remarketing." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
       { name: "twitter:site", content: "@Lovable" },
@@ -107,7 +107,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 
 function RootShell({ children }: { children: ReactNode }) {
   return (
-    <html lang="en">
+    <html lang="pt-BR">
       <head>
         <HeadContent />
       </head>
