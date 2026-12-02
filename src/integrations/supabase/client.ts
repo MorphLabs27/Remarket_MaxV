@@ -49,8 +49,11 @@ function createSupabaseFetch(supabaseUrl: string, supabaseKey: string): typeof f
 function createSupabaseClient() {
   // Use import.meta.env for client-side (Vite build-time replacement)
   // Fall back to process.env for SSR (server-side rendering)
-  const SUPABASE_URL = import.meta.env['VITE_SUPABASE_URL'] || process.env['SUPABASE_URL'];
-  const SUPABASE_PUBLISHABLE_KEY = import.meta.env['VITE_SUPABASE_PUBLISHABLE_KEY'] || process.env['SUPABASE_PUBLISHABLE_KEY'];
+  // This app must always authenticate against the external Supabase project "IPTV App".
+  // Pin the public project URL/key so Lovable preview/deployment environment variables
+  // cannot silently redirect authentication to a different Supabase project.
+  const SUPABASE_URL = 'https://dqpgrprmiiemgeajzdhm.supabase.co';
+  const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_j1higXS9h3VKRjahNW2piQ_MlIXBuLE';
 
   if (!SUPABASE_URL || !SUPABASE_PUBLISHABLE_KEY) {
     const missing = [
