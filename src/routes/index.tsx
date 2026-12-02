@@ -149,7 +149,7 @@ function App() {
     const query = contactSearch.trim().toLowerCase();
     if (!query) return true;
     const queryDigits = query.replace(/\D/g, "");
-    return contact.phone.toLowerCase().includes(query) || (queryDigits.length > 0 && contact.phone.replace(/\\D/g, "").includes(queryDigits));
+    return contact.phone.toLowerCase().includes(query) || (queryDigits.length > 0 && contact.phone.replace(/\D/g, "").includes(queryDigits));
   });
   const visible = page === "calendar" ? dueContacts : page === "general" ? filteredGeneralContacts : page === "noResponse" ? noResponseContacts : [];
   return (
