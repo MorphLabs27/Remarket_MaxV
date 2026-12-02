@@ -57,7 +57,7 @@ function App() {
       setError("Usuário ou senha inválidos."); setLoading(false); return;
     }
     const { error } = await supabase.auth.signInWithPassword({ email: LOGIN_EMAIL, password });
-    if (error) setError("Não foi possível entrar. Confira o usuário e a senha e confirme se a conta administrativa foi criada no Supabase Auth.");
+    if (error) setError(`Falha no login (${error.status ?? "sem status"}): ${error.message}. Verifique se o site está apontando para o projeto Supabase IPTV App e se a senha foi cadastrada corretamente.`);
     setLoading(false);
   }
 
