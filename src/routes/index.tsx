@@ -88,7 +88,7 @@ function App() {
     const textarea = e.currentTarget;
     const start = textarea.selectionStart;
     const end = textarea.selectionEnd;
-    const insertion = pasted.endsWith("\\n") ? pasted : pasted + "\\n";
+    const insertion = pasted.endsWith("\n") ? pasted : pasted + "\n";
     const next = numbers.slice(0, start) + insertion + numbers.slice(end);
     setNumbers(next);
     const cursor = start + insertion.length;
