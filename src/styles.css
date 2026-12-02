@@ -161,3 +161,30 @@
 #lovable-badge {
   display: none !important;
 }
+
+
+/* Interações visuais para botões */
+button {
+  transition: transform 180ms ease, filter 180ms ease, box-shadow 180ms ease, background-color 180ms ease, border-color 180ms ease;
+}
+
+button:hover:not(:disabled) {
+  filter: brightness(1.14);
+  transform: translateY(-2px);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.22);
+}
+
+button:active:not(:disabled) {
+  transform: translateY(0) scale(0.98);
+  filter: brightness(0.96);
+  box-shadow: none;
+}
+
+button:focus-visible {
+  outline: 2px solid oklch(0.72 0.18 295);
+  outline-offset: 3px;
+}
+
+button:disabled {
+  cursor: not-allowed;
+}
