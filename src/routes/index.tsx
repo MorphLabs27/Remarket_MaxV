@@ -23,6 +23,7 @@ function App() {
   const [username, setUsername] = useState("MaxVisionTV");
   const [password, setPassword] = useState("");
   const [numbers, setNumbers] = useState("");
+  const [contactSearch, setContactSearch] = useState("");
   const [selectedDate, setSelectedDate] = useState(localDate(new Date()));
   const [now, setNow] = useState(() => new Date());
 
@@ -149,7 +150,13 @@ function App() {
     { id: "general", label: "Geral", icon: "☷" },
     { id: "noResponse", label: "Sem resposta", icon: "◷" },
   ];
-  const visible = page === "calendar" ? dueContacts : page === "general" ? contacts : page === "noResponse" ? noResponseContacts : [];
+  const filteredGeneralContacts = contacts.filter((contact) => {
+    const query = contactSearch.trim().toLowerCase();
+    if (!query) return true;
+    const queryDigits = query.replace(/\\D/g, "");
+    return contact.phone.toLowerCase().includes(query) || (queryDigits.length > 0 && contact.phone.replace(/\\D/g, "").includes(queryDigits));
+  });
+  const visible = page === "calendar" ? dueContacts : page === "general" ? filteredGeneralContacts : page === "noResponse" ? noResponseContacts : [];
   return (
     <div className="min-h-screen bg-[#0b1220] text-slate-100 md:flex">
       <aside className="w-full bg-[#111827] p-5 text-white md:flex md:min-h-screen md:w-64 md:shrink-0 md:flex-col">
@@ -164,7 +171,7 @@ function App() {
         {page === "dashboard" && <><div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">{[{label:"Total de contatos",value:contacts.length},{label:"Atenção necessária hoje",value:dueToday.length},{label:"Sem resposta",value:noResponseContacts.length},{label:"Adicionados este mês",value:thisMonth}].map((item) => <div key={item.label} className="rounded-2xl border border-slate-800 bg-slate-900 p-6 shadow-sm"><p className="text-sm text-slate-400">{item.label}</p><p className="mt-3 text-4xl font-bold">{item.value}</p></div>)}</div><button onClick={() => { setSelectedDate(today); setPage("calendar"); setError(""); setNotice(""); }} className="mt-6 flex w-full items-center justify-between gap-4 rounded-2xl border border-amber-500/40 bg-amber-500/10 p-6 text-left transition hover:border-amber-400 hover:bg-amber-500/15"><div><p className="text-lg font-bold text-amber-300">Atenção Necessária</p><p className="mt-1 text-sm text-slate-300">Contatos que completaram 7 dias e precisam receber mensagem hoje</p></div><div className="flex shrink-0 items-center gap-3"><span className="text-3xl font-bold text-amber-300">{dueToday.length}</span><span className="text-sm font-semibold text-amber-200">Ver números →</span></div></button><section className="mt-7 rounded-2xl border border-slate-800 bg-slate-900 p-6"><h2 className="font-semibold">Resumo</h2><p className="mt-2 text-sm text-slate-400">Os contatos ficam disponíveis para remarketing após 7 dias corridos do cadastro.</p><button onClick={() => setPage("calendar")} className="mt-4 rounded-lg bg-violet-600 px-4 py-2 text-sm font-semibold text-white">Ver contatos disponíveis</button></section></>}
         {page === "send" && <section className="max-w-2xl rounded-2xl border border-slate-800 bg-slate-900 p-6 shadow-sm"><h2 className="text-lg font-semibold">Cadastrar números</h2><p className="mt-1 text-sm text-slate-400">Cole um ou vários telefones. Separe por linha, vírgula ou ponto e vírgula.</p><form onSubmit={addNumbers}><textarea value={numbers} onChange={(e) => setNumbers(e.target.value)} rows={9} placeholder={"+55 81 9479-1901\n+55 21 97547-1441"} className="mt-5 w-full rounded-xl border border-slate-800 p-4 font-mono text-sm outline-none focus:border-violet-500" required /><button disabled={loading} className="mt-4 rounded-xl bg-violet-600 px-5 py-3 font-semibold text-white disabled:opacity-50">{loading ? "Salvando…" : "Salvar números"}</button></form></section>}
         {page === "calendar" && <><div className="mb-5 flex flex-wrap items-center gap-3"><label className="text-sm font-medium">Data do remarketing</label><input type="date" value={selectedDate} onChange={(e) => setSelectedDate(e.target.value)} className="rounded-lg border border-slate-800 bg-slate-900 px-3 py-2" /><button onClick={() => void copyPhones(dueContacts)} className="rounded-lg border border-slate-800 bg-slate-900 px-4 py-2 text-sm font-semibold">Copiar todos</button></div><ContactList list={visible} loading={loading} onDelete={deleteContact} onCopy={copyPhones} /></>}
-        {page === "general" && <><div className="mb-5 flex justify-end"><button onClick={() => void copyPhones(contacts)} className="rounded-lg border border-slate-800 bg-slate-900 px-4 py-2 text-sm font-semibold">Copiar todos os números</button></div><ContactList list={visible} loading={loading} onDelete={deleteContact} onCopy={copyPhones} /></>}
+        {page === "general" && <><div className="mb-5 flex flex-col gap-3 sm:flex-row"><input type="search" value={contactSearch} onChange={(e) => setContactSearch(e.target.value)} placeholder="Pesquisar número específico..." aria-label="Pesquisar número específico" className="min-w-0 flex-1 rounded-xl border border-slate-800 bg-slate-900 px-4 py-3 text-sm text-slate-100 outline-none placeholder:text-slate-500 focus:border-violet-500" /><button onClick={() => setContactSearch("")} className="rounded-lg border border-slate-800 bg-slate-900 px-4 py-2 text-sm font-semibold">Limpar pesquisa</button><button onClick={() => void copyPhones(visible)} className="rounded-lg border border-slate-800 bg-slate-900 px-4 py-2 text-sm font-semibold">Copiar resultados</button></div><p className="mb-3 text-xs text-slate-400">Exibindo {visible.length} de {contacts.length} contato(s)</p><ContactList list={visible} loading={loading} onDelete={deleteContact} onCopy={copyPhones} /></>}
         {page === "noResponse" && <><div className="mb-5 flex flex-wrap items-center justify-between gap-3"><p className="text-sm text-slate-400">Números cujo dia de remarketing terminou sem registro de retorno. Eles permanecem salvos aqui.</p><button onClick={() => void copyPhones(noResponseContacts)} className="rounded-lg border border-slate-800 bg-slate-900 px-4 py-2 text-sm font-semibold">Copiar todos</button></div><ContactList list={visible} loading={loading} onDelete={deleteContact} onCopy={copyPhones} /></>}
       </main>
     </div>
