@@ -143,12 +143,13 @@ function App() {
     <main className="christmas-login min-h-screen bg-[#0b1220] flex items-center justify-center p-5 text-white">
       <div className="w-full max-w-md">
         <div className="mb-8 text-center"><div className="mx-auto mb-4 grid h-14 w-14 place-items-center rounded-2xl bg-violet-600 text-2xl font-bold">M</div><p className="text-sm font-semibold tracking-[0.25em] text-violet-300">MAXVISION</p><h1 className="mt-2 text-3xl font-bold">Remarket_MaxV</h1><p className="mt-2 text-sm text-slate-400">Acesse sua área administrativa</p></div>
-        <form onSubmit={login} className="rounded-2xl border border-white/10 bg-slate-900/[0.06] p-7 shadow-2xl">
+        <form onSubmit={login} className="xmas-login-top rounded-2xl border border-white/10 bg-slate-900/[0.06] p-7 shadow-2xl">
           <label className="mb-2 block text-sm text-slate-300">Usuário</label><input value={username} onChange={(e) => setUsername(e.target.value)} autoComplete="username" className="mb-5 w-full rounded-xl border border-white/10 bg-slate-900 px-4 py-3 outline-none focus:border-violet-500" required />
           <label className="mb-2 block text-sm text-slate-300">Senha</label><input type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" className="w-full rounded-xl border border-white/10 bg-slate-900 px-4 py-3 outline-none focus:border-violet-500" required />
           {error && <p role="alert" className="mt-4 rounded-lg bg-red-950/400/10 p-3 text-sm text-red-300">{error}</p>}
           <button disabled={loading} className="mt-6 w-full rounded-xl bg-violet-600 px-4 py-3 font-semibold transition hover:bg-violet-500 disabled:opacity-50">{loading ? "Entrando…" : "Entrar no sistema"}</button>
         </form>
+        <div className="text-center"><span className="xmas-greeting">🎄 Boas festas!</span></div>
         <p className="mt-5 text-center text-xs text-slate-400">Acesso protegido por autenticação Supabase</p>
       </div>
     </main>
@@ -171,11 +172,12 @@ function App() {
   return (
     <div className="min-h-screen bg-[#0b1220] text-slate-100 md:flex">
       <aside className="christmas-sidebar w-full bg-[#111827] p-5 text-white md:flex md:min-h-screen md:w-64 md:shrink-0 md:flex-col">
-        <div className="mb-8 flex items-center gap-3"><div className="grid h-10 w-10 place-items-center rounded-xl bg-violet-600 font-bold">M</div><div><p className="font-bold">Remarket_MaxV</p><p className="text-xs text-slate-400">Painel administrativo</p></div></div>
+        <div className="xmas-nav-accent mb-8 flex items-center gap-3 pb-4"><div className="xmas-brand-mark grid h-10 w-10 place-items-center rounded-xl bg-violet-600 font-bold">M</div><div><p className="font-bold">Remarket_MaxV</p><p className="text-xs text-slate-400">Painel administrativo</p></div></div>
         <nav className="grid grid-cols-2 gap-2 md:grid-cols-1">{nav.map((item) => <button key={item.id} onClick={() => { setPage(item.id); setError(""); setNotice(""); }} className={`flex items-center gap-3 rounded-xl px-4 py-3 text-left text-sm font-medium ${page === item.id ? "bg-violet-600 text-white" : "text-slate-300 hover:bg-slate-900/10"}`}><span>{item.icon}</span>{item.label}</button>)}</nav>
         <button onClick={logout} className="mt-6 w-full rounded-xl border border-white/10 px-4 py-3 text-left text-sm text-slate-300 hover:bg-slate-900/10 md:mt-auto">↪ Sair da conta</button>
       </aside>
       <main className="min-w-0 flex-1 p-5 md:p-9">
+        <div className="xmas-garland" aria-hidden="true"></div>
         <header className="mb-8 flex flex-wrap items-center justify-between gap-3"><div><p className="text-sm text-slate-400">Bem-vindo, MaxVisionTV</p><h1 className="text-2xl font-bold">{nav.find((n) => n.id === page)?.label}</h1></div><div className="flex flex-wrap items-center gap-3"><div className="rounded-xl border border-slate-800 bg-slate-900 px-4 py-2 text-right"><p className="text-sm font-semibold capitalize text-slate-100">{now.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false })}</p><p className="text-xs capitalize text-slate-400">{now.toLocaleDateString("pt-BR", { weekday: "long", day: "2-digit", month: "long", year: "numeric" })}</p></div><span className="rounded-full bg-emerald-950/40 px-3 py-1.5 text-xs font-semibold text-emerald-300">● Sistema conectado</span></div></header>
         {error && <div role="alert" className="mb-5 rounded-xl border border-red-900 bg-red-950/40 p-3 text-sm text-red-300">{error}<button className="float-right" onClick={() => setError("")}>✕</button></div>}
         {notice && <div className="mb-5 rounded-xl border border-emerald-900 bg-emerald-950/40 p-3 text-sm text-emerald-300">{notice}</div>}
