@@ -263,3 +263,58 @@ button:disabled {
 .xmas-nav-accent {
   border-bottom: 1px solid oklch(0.65 0.14 145 / 35%);
 }
+
+
+/* Elementos decorativos de Natal nas telas, sem interferir nos controles */
+.xmas-scene {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+}
+.xmas-decor {
+  position: absolute;
+  z-index: 0;
+  pointer-events: none;
+  user-select: none;
+  line-height: 1;
+  filter: drop-shadow(0 3px 8px oklch(0 0 0 / 30%));
+}
+.xmas-lights {
+  position: absolute;
+  z-index: 1;
+  top: 0;
+  left: 7%;
+  right: 7%;
+  height: 24px;
+  pointer-events: none;
+  border-top: 2px solid oklch(0.62 0.08 145 / 65%);
+  border-radius: 50% 50% 0 0;
+}
+.xmas-lights::before {
+  content: "✦     ●      ✦      ●      ✦      ●      ✦      ●      ✦";
+  position: absolute;
+  top: -3px;
+  left: 0;
+  right: 0;
+  display: flex;
+  justify-content: space-around;
+  color: oklch(0.82 0.14 85);
+  font-size: 15px;
+  text-shadow: 0 0 9px oklch(0.82 0.14 85 / 65%);
+}
+.xmas-snow {
+  color: oklch(0.88 0.06 220 / 70%);
+  font-size: 28px;
+}
+.xmas-tree {
+  color: oklch(0.72 0.13 145);
+  font-size: 44px;
+}
+.xmas-ornament {
+  color: oklch(0.78 0.15 28);
+  font-size: 32px;
+}
+.xmas-screen-content {
+  position: relative;
+  z-index: 2;
+}
