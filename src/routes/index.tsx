@@ -140,7 +140,7 @@ function App() {
   if (checking) return <div className="min-h-screen grid place-items-center bg-slate-950 text-white">Carregando segurança…</div>;
 
   if (!session) return (
-    <main className="min-h-screen bg-[#0b1220] flex items-center justify-center p-5 text-white">
+    <main className="christmas-login min-h-screen bg-[#0b1220] flex items-center justify-center p-5 text-white">
       <div className="w-full max-w-md">
         <div className="mb-8 text-center"><div className="mx-auto mb-4 grid h-14 w-14 place-items-center rounded-2xl bg-violet-600 text-2xl font-bold">M</div><p className="text-sm font-semibold tracking-[0.25em] text-violet-300">MAXVISION</p><h1 className="mt-2 text-3xl font-bold">Remarket_MaxV</h1><p className="mt-2 text-sm text-slate-400">Acesse sua área administrativa</p></div>
         <form onSubmit={login} className="rounded-2xl border border-white/10 bg-slate-900/[0.06] p-7 shadow-2xl">
@@ -170,7 +170,7 @@ function App() {
   const visible = page === "calendar" ? dueContacts : page === "general" ? filteredGeneralContacts : page === "noResponse" ? noResponseContacts : [];
   return (
     <div className="min-h-screen bg-[#0b1220] text-slate-100 md:flex">
-      <aside className="w-full bg-[#111827] p-5 text-white md:flex md:min-h-screen md:w-64 md:shrink-0 md:flex-col">
+      <aside className="christmas-sidebar w-full bg-[#111827] p-5 text-white md:flex md:min-h-screen md:w-64 md:shrink-0 md:flex-col">
         <div className="mb-8 flex items-center gap-3"><div className="grid h-10 w-10 place-items-center rounded-xl bg-violet-600 font-bold">M</div><div><p className="font-bold">Remarket_MaxV</p><p className="text-xs text-slate-400">Painel administrativo</p></div></div>
         <nav className="grid grid-cols-2 gap-2 md:grid-cols-1">{nav.map((item) => <button key={item.id} onClick={() => { setPage(item.id); setError(""); setNotice(""); }} className={`flex items-center gap-3 rounded-xl px-4 py-3 text-left text-sm font-medium ${page === item.id ? "bg-violet-600 text-white" : "text-slate-300 hover:bg-slate-900/10"}`}><span>{item.icon}</span>{item.label}</button>)}</nav>
         <button onClick={logout} className="mt-6 w-full rounded-xl border border-white/10 px-4 py-3 text-left text-sm text-slate-300 hover:bg-slate-900/10 md:mt-auto">↪ Sair da conta</button>
