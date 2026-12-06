@@ -221,3 +221,45 @@ button:disabled {
     text-shadow: 0 0 16px oklch(0.75 0.12 85 / 20%);
   }
 }
+
+
+/* Enfeites natalinos visíveis e discretos */
+.xmas-login-top {
+  border-top: 4px solid oklch(0.62 0.16 145);
+  box-shadow: 0 -4px 0 oklch(0.58 0.17 25 / 75%);
+}
+.xmas-greeting {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin-top: 14px;
+  padding: 6px 12px;
+  border: 1px solid oklch(0.72 0.13 85 / 42%);
+  border-radius: 999px;
+  background: oklch(0.35 0.09 145 / 28%);
+  color: oklch(0.88 0.1 85);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: .02em;
+}
+.xmas-garland {
+  height: 5px;
+  margin: -12px 0 22px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, oklch(0.58 0.16 25), oklch(0.66 0.14 145), oklch(0.78 0.13 85), oklch(0.58 0.16 25));
+  opacity: .9;
+}
+.xmas-brand-mark {
+  position: relative;
+}
+.xmas-brand-mark::after {
+  content: "✦";
+  position: absolute;
+  top: -8px;
+  right: -7px;
+  color: oklch(0.82 0.13 85);
+  font-size: 15px;
+}
+.xmas-nav-accent {
+  border-bottom: 1px solid oklch(0.65 0.14 145 / 35%);
+}
